@@ -1,0 +1,37 @@
+# Project data (large rasters, downloads, model outputs)
+data/
+outputs/
+*.tif
+*.tiff
+*.vrt
+*.tif.aux.xml
+*.tiff.aux.xml
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# QGIS
+*.qgz~
+*.qgs~
+*.gpkg-shm
+*.gpkg-wal
+*.gpkg-journal
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Editors
+.vscode/
+.idea/
+*.swp
