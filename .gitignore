@@ -19,8 +19,8 @@ __pycache__/
 .ipynb_checkpoints/
 
 # QGIS
-*.qgz~
-*.qgs~
+*.qgz
+*.qgs
 *.gpkg-shm
 *.gpkg-wal
 *.gpkg-journal

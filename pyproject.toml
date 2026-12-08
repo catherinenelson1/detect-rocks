@@ -8,7 +8,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "geopandas>=1.2.0",
-    "geotessera>=0.7.5",
+    "geotessera>=0.11.0",
     "matplotlib>=3.11.2",
     "numpy>=2.4.6",
     "planetary-computer>=1.0.0",

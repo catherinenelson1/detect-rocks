@@ -432,7 +432,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "geopandas", specifier = ">=1.2.0" },
-    { name = "geotessera", specifier = ">=0.7.5" },
+    { name = "geotessera", specifier = ">=0.11.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "planetary-computer", specifier = ">=1.0.0" },

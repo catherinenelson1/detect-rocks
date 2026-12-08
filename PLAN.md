@@ -12,8 +12,10 @@ Secondary goal: learn QGIS and GDAL along the way.
 - Classes: 0 bedrock, 1 talus/scree/boulder field, 2 vegetated, 3 other
   (snow, water, roads, buildings, ski runs, flat bare ground, deep shadow).
 - Resolution: 10 m output grid, EPSG:32610 (TESSERA grid).
-- Terrain: USGS 3DEP seamless 10 m DEM from Planetary Computer
-  (collection `3dep-seamless`, public domain). Lidar is a later upgrade.
+- Terrain: USGS 3DEP 1 m lidar DEM read remotely at 5 m from the COG
+  overviews (38 tiles, nothing downloaded at 1 m), derivatives aggregated to
+  the 10 m grid. The 10 m seamless DEM turned out to be contour-derived here
+  (stepped slope) and is kept only for comparison.
 - Embeddings: TESSERA 2024 via the geotessera library.
 - Output: `outputs/classes.tif` and `outputs/prob_rocky.tif`. Nothing more.
 
@@ -32,14 +34,19 @@ Secondary goal: learn QGIS and GDAL along the way.
    - On the command line: `gdalbuildvrt` -> `gdalwarp` to the embedding grid
      -> `gdaldem slope`, `gdaldem roughness`, `gdaldem TRI`, `gdaldem hillshade`.
 3. Annotation (QGIS learning step):
-   - Load embedding false colour, hillshade, slope, plus an XYZ satellite
-     basemap. Create `labels/labels.gpkg` with integer field `class` and text
-     field `split` (train/test).
-   - Draw 10-15 small polygons per class, spread across the box; mark 2-3
-     per class as test. Rocky classes will mostly sit above ~1500 m.
+   - Load embedding false colour, 5 m hillshade (NW and SE lit, Multiply
+     blend), slope, plus an XYZ satellite basemap. Create `labels/labels.gpkg`
+     with integer field `class` and text field `notes`. No split field.
+   - Draw 10-15 small polygons per class, spread across the box. Rocky
+     classes will mostly sit above ~1500 m.
+   - Train/test split is done by `train.py`, not by hand: per polygon, spatial
+     (polygons grouped by 4 km grid cell, whole cells held out, ~25%), fixed
+     seed, per-class test counts printed, split written to
+     `outputs/labels_split.gpkg` for review in QGIS.
 4. Model: `train.py` rasterises polygons, samples pixels, fits a random
-   forest on embedding + slope + roughness + TRI + elevation, prints a
-   confusion matrix on the test polygons, writes the two output rasters.
+   forest on embedding + slope + TRI + relief + elevation (all lidar-derived
+   at 10 m), prints a confusion matrix on the held-out polygons, writes the
+   two output rasters.
 5. Iterate: review in QGIS, add polygons where it is wrong, rerun step 4.
 
 ## Known limits
@@ -67,3 +74,14 @@ AlphaEarth route); multi-year embeddings; web tiles; GeoFM fine-tuning
   chat; outputs go to `data/dem_utm.tif`, `slope.tif`, `roughness.tif`,
   `tri.tif`, `hillshade.tif`). TESSERA download hosts (dl / dl2.geotessera.org)
   were unreachable; retry `uv run python scripts/fetch_embeddings.py`.
+- 2026-11-12 (later): Catherine ran the GDAL terrain step; `data/dem_utm.tif`,
+  `slope.tif`, `roughness.tif`, `tri.tif`, `hillshade.tif` all on the 3852x3968
+  grid. geotessera 0.11 (Zarr source on source.coop) downloaded
+  `data/tessera/tessera_2024_utm10.tif` (128 x float32, 8.6 GB, uncompressed on
+  purpose: LZW output bloated to 46 GB because of block rewrites). Next: align
+  embeddings to the DEM grid with gdalwarp, then QGIS annotation, then train.py.
+- 2026-11-13: 10 m DEM slope shows contour-line artefacts (DEM interpolated
+  from contours). Lidar 1 m download (7.5 GB) rejected as too large; instead
+  `scripts/fetch_lidar.py` builds `data/lidar_1m_remote.vrt` over /vsicurl/
+  COG tiles and gdalwarp reads the 4 m overviews to make a 5 m local DEM.
+  7x7 km test: 4 s, clean slope. Full-box GDAL commands handed to Catherine.

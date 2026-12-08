@@ -1,21 +1,32 @@
-"""Download TESSERA embedding tiles for the box as GeoTIFFs (one per 0.1 degree tile).
+"""Download TESSERA embeddings for the box as one float32 GeoTIFF.
 
-Writes data/tessera/<year>/grid_*.tiff. Mosaicking and warping to the shared
-10 m UTM grid is done with GDAL on the command line.
+geotessera >= 0.11 reads a Zarr store on source.coop and writes
+data/tessera/tessera_<YEAR>_utm10.tif (128 bands, native 10 m UTM grid, NaN
+nodata). Aligning it to the DEM grid is a GDAL step.
+
+Equivalent command line:
+    uv run geotessera download --bbox W,S,E,N --year 2024 --output data/tessera
 """
-from geotessera import GeoTessera
+import subprocess
+import sys
 
 from config import BBOX, DATA, YEAR
 
 
 def main() -> None:
-    gt = GeoTessera()
-    tiles = gt.registry.load_blocks_for_region(bounds=BBOX, year=YEAR)
-    print(f"{len(tiles)} tiles for {YEAR} in box {BBOX}")
-    out = DATA / "tessera" / str(YEAR)
+    out = DATA / "tessera"
     out.mkdir(parents=True, exist_ok=True)
-    files = gt.export_embedding_geotiffs(tiles_to_fetch=tiles, output_dir=str(out), compress="lzw")
-    print(f"wrote {len(files)} GeoTIFFs to {out}")
+    cmd = [
+        "geotessera", "download",
+        "--bbox", ",".join(str(v) for v in BBOX),
+        "--year", str(YEAR),
+        "--format", "tiff",
+        "--compress", "lzw",
+        "--output", str(out),
+        *sys.argv[1:],          # e.g. --dry-run, --depth 64
+    ]
+    print(" ".join(cmd))
+    raise SystemExit(subprocess.call(cmd))
 
 
 if __name__ == "__main__":
